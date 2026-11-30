@@ -3,7 +3,7 @@
 // Writes exactly one word to /output/entry.txt: the word that sums up
 // a Monday. No network, no clock, no randomness — the same bytes on
 // every run.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const WORD = "Deweekended";
@@ -21,4 +21,15 @@ if (
 }
 
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), WORD, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, WORD, "utf8");
+
+// Read-back self-check: what landed on disk must be byte-identical
+// to WORD, with no trailing newline. A mismatch means the write did
+// not produce the exact gate-passing bytes — fail loudly.
+const written = readFileSync(outPath, "utf8");
+if (written !== WORD || written.endsWith("\n")) {
+  throw new Error(
+    `read-back mismatch: wrote ${JSON.stringify(written)}, expected ${JSON.stringify(WORD)}`,
+  );
+}
